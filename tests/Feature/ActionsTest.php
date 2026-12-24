@@ -106,8 +106,14 @@ it('runs a listed groups() closure once per request, whatever a create from a cl
     $test->mountAction('create', ['ganttStart' => '2026-10-06 00:00', 'ganttEnd' => '2026-10-09 00:00', 'ganttGroup' => (string) $acme->id]);
     expect($projects())->toBe(1);
 
+    // Two requests, counted apart: since 4.17.5 and 5.12.5 Filament checks on every request that a mounted action is
+    // still available, so filling the form asks the closure too, once.
     DB::flushQueryLog();
-    $test->set('mountedActions.0.data.title', 'Once')->callMountedAction()->assertHasNoErrors();
+    $test->set('mountedActions.0.data.title', 'Once');
+    expect($projects())->toBeLessThanOrEqual(1);
+
+    DB::flushQueryLog();
+    $test->callMountedAction()->assertHasNoErrors();
     expect($projects())->toBe(1);
     DB::disableQueryLog();
 
